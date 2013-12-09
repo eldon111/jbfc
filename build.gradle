@@ -7,6 +7,6 @@ repositories {
 }
 
 dependencies {
-	compile 'org.ow2.asm:asm:5.0_BETA'
+	compile 'org.ow2.asm:asm-all:5.0_BETA'
     testCompile group: 'junit', name: 'junit', version: '4.11'
 }
