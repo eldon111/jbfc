@@ -28,12 +28,7 @@ public class Empty {
 		System.out.println(pos);
 		System.out.println(6);
 		System.out.println(0xfc);
-		String s = "TEST";
-		try {
-			s.getBytes("UTF-8");
-		} catch (UnsupportedEncodingException e) {
-			e.printStackTrace();
-		}
+		read();
 	}
 
 	public void read() {
