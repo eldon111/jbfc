@@ -21,23 +21,12 @@ public class Jbfc {
 	private String className = "BF" + System.currentTimeMillis();
 	private final String owner;
 	private final char[] input;
+	private final String classPath;
 
 	public static void main(String[] args) {
 		Jbfc jbfc = new Jbfc(args);
-		//				Jbfc jbfc = new Jbfc("-c=Test",
-		//						">>>+[[-]>>[-]++>+>+++++++[<++++>>++<-]++>>+>+>+++++[>++>++++++<<-]+>>>,<++[[>[\n" +
-		//						"->>]<[>>]<<-]<[<]<+>>[>]>[<+>-[[<+>-]>]<[[[-]<]++<-[<+++++++++>[<->-]>>]>>]]<<\n" +
-		//						"]<]<[[<]>[[>]>>[>>]+[<<]<[<]<+>>-]>[>]+[->>]<<<<[[<<]<[<]+<<[+>+<<-[>-->+<<-[>\n" +
-		//						"+<[>>+<<-]]]>[<+>-]<]++>>-->[>]>>[>>]]<<[>>+<[[<]<]>[[<<]<[<]+[-<+>>-[<<+>++>-\n" +
-		//						"[<->[<<+>>-]]]<[>+<-]>]>[>]>]>[>>]>>]<<[>>+>>+>>]<<[->>>>>>>>]<<[>.>>>>>>>]<<[\n" +
-		//						">->>>>>]<<[>,>>>]<<[>+>]<<[+<<]<]");
 		jbfc.compile();
 	}
-
-	/*
-	 * ArrayList<Byte> data;
-	 * int pos;
-	 */
 
 	public Jbfc(String... args) {
 		String input = "";
@@ -55,6 +44,7 @@ public class Jbfc {
 		}
 
 		System.out.println("Compiling: " + input);
+		classPath = System.getProperty("user.dir");
 		this.owner = className;
 		this.input = input.toCharArray();
 	}
@@ -71,11 +61,6 @@ public class Jbfc {
 		}
 		return retVal;
 	}
-
-	//	public Jbfc(String input) {
-	//		this.owner = "com/emathias/jbfc/" + className;
-	//		this.input = input.toCharArray();
-	//	}
 
 	private void compile() {
 		init();
@@ -374,18 +359,13 @@ public class Jbfc {
 	private void writeClassFile(byte[] bytes) {
 		FileOutputStream fw;
 		try {
-			//			String path = new File(Jbfc.class.getResource("Jbfc.class").getPath()).getParentFile().getAbsolutePath();
-			//			String path = ClassLoader.getSystemClassLoader().getResource(".").getPath();
-			String path = new File(Jbfc.class.getProtectionDomain().getCodeSource().getLocation().getPath())
-					.getParentFile().getAbsolutePath();
-			System.out.println("Writing class file: " + path + "/" + className + ".class");
+			System.out.println("Writing class file: " + classPath + "/" + className + ".class");
 
-			File file = new File(path + "/" + className + ".class");
-			if (file.getParentFile().mkdirs()) {
-				fw = new FileOutputStream(file);
-				fw.write(bytes);
-				fw.close();
-			}
+			File file = new File(classPath + "/" + className + ".class");
+			file.getParentFile().mkdirs();
+			fw = new FileOutputStream(file);
+			fw.write(bytes);
+			fw.close();
 		} catch (IOException e) {
 			e.printStackTrace();
 		}

@@ -2,6 +2,7 @@ apply plugin: 'java'
 apply plugin: 'application'
 
 version = '1.0'
+mainClassName = 'com.emathias.jbfc.Jbfc'
 
 jar {
 	from { configurations.compile.collect { it.isDirectory() ? it : zipTree(it) } }
