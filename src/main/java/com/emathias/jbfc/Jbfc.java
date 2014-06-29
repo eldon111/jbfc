@@ -12,13 +12,49 @@ import java.io.IOException;
 import java.util.Scanner;
 import java.util.Stack;
 
-import static org.objectweb.asm.Opcodes.*;
+import static org.objectweb.asm.Opcodes.AALOAD;
+import static org.objectweb.asm.Opcodes.ACC_PRIVATE;
+import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
+import static org.objectweb.asm.Opcodes.ACC_STATIC;
+import static org.objectweb.asm.Opcodes.ACC_SUPER;
+import static org.objectweb.asm.Opcodes.ALOAD;
+import static org.objectweb.asm.Opcodes.ARRAYLENGTH;
+import static org.objectweb.asm.Opcodes.BALOAD;
+import static org.objectweb.asm.Opcodes.BASTORE;
+import static org.objectweb.asm.Opcodes.DUP;
+import static org.objectweb.asm.Opcodes.DUP2;
+import static org.objectweb.asm.Opcodes.GETFIELD;
+import static org.objectweb.asm.Opcodes.GETSTATIC;
+import static org.objectweb.asm.Opcodes.GOTO;
+import static org.objectweb.asm.Opcodes.I2B;
+import static org.objectweb.asm.Opcodes.I2C;
+import static org.objectweb.asm.Opcodes.IADD;
+import static org.objectweb.asm.Opcodes.ICONST_0;
+import static org.objectweb.asm.Opcodes.ICONST_1;
+import static org.objectweb.asm.Opcodes.IFEQ;
+import static org.objectweb.asm.Opcodes.IFGT;
+import static org.objectweb.asm.Opcodes.IF_ICMPEQ;
+import static org.objectweb.asm.Opcodes.IF_ICMPNE;
+import static org.objectweb.asm.Opcodes.ILOAD;
+import static org.objectweb.asm.Opcodes.INVOKESPECIAL;
+import static org.objectweb.asm.Opcodes.INVOKESTATIC;
+import static org.objectweb.asm.Opcodes.INVOKEVIRTUAL;
+import static org.objectweb.asm.Opcodes.ISTORE;
+import static org.objectweb.asm.Opcodes.ISUB;
+import static org.objectweb.asm.Opcodes.NEW;
+import static org.objectweb.asm.Opcodes.NEWARRAY;
+import static org.objectweb.asm.Opcodes.POP;
+import static org.objectweb.asm.Opcodes.PUTFIELD;
+import static org.objectweb.asm.Opcodes.RETURN;
+import static org.objectweb.asm.Opcodes.SIPUSH;
+import static org.objectweb.asm.Opcodes.T_BYTE;
+import static org.objectweb.asm.Opcodes.V1_5;
 
 public class Jbfc {
 
 	private ClassWriter cw;
-	private Stack<Label> labelStack = new Stack<Label>();
-	private String className = "BF" + System.currentTimeMillis();
+	private Stack<Label> labelStack = new Stack<>();
+	private String className;
 	private final String owner;
 	private final char[] input;
 	private final String classPath;
@@ -50,6 +86,11 @@ public class Jbfc {
 					input = StringUtils.join(arg.split("[^<>+\\-\\[\\].,]+"));
 				}
 			}
+		}
+
+		if (StringUtils.isEmpty(className)) {
+			className = "BF" + System.currentTimeMillis();
+			System.out.println("Setting class name: " + className);
 		}
 
 		System.out.println("Compiling: " + input);
@@ -133,7 +174,7 @@ public class Jbfc {
 		// declare data variables
 		cw.visitField(ACC_PRIVATE, "data", "[B", null, null);
 		cw.visitEnd();
-		cw.visitField(ACC_PRIVATE, "input", "Ljava/nio/ByteBuffer;", null, null);
+		cw.visitField(ACC_PRIVATE, "newline", "[B", null, null);
 		cw.visitEnd();
 		cw.visitField(ACC_PRIVATE, "pos", "I", null, null);
 		cw.visitEnd();
@@ -152,16 +193,33 @@ public class Jbfc {
 			mv.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V");
 
 			mv.visitVarInsn(ALOAD, 0);
+			mv.visitLdcInsn("line.separator");
+			mv.visitMethodInsn(INVOKESTATIC, "java/lang/System", "getProperty", "(Ljava/lang/String;)Ljava/lang/String;");
+			mv.visitLdcInsn("UTF-8");
+			mv.visitMethodInsn(INVOKEVIRTUAL, "java/lang/String", "getBytes", "(Ljava/lang/String;)[B");
+			mv.visitFieldInsn(PUTFIELD, owner, "newline", "[B");
+
+			mv.visitVarInsn(ALOAD, 0);
 			mv.visitInsn(ICONST_0);
 			mv.visitFieldInsn(PUTFIELD, owner, "pos", "I");
 
 			mv.visitLabel(l0);
 			mv.visitVarInsn(ALOAD, 0);
+			mv.visitIntInsn(SIPUSH, 30000);
+			mv.visitIntInsn(NEWARRAY, T_BYTE);
+			mv.visitFieldInsn(PUTFIELD, owner, "data", "[B");
+
 			mv.visitVarInsn(ALOAD, 1);
 			mv.visitLdcInsn("UTF-8");
 			mv.visitMethodInsn(INVOKEVIRTUAL, "java/lang/String", "getBytes", "(Ljava/lang/String;)[B");
-			mv.visitMethodInsn(INVOKESTATIC, "java/nio/ByteBuffer", "wrap", "([B)Ljava/nio/ByteBuffer;");
-			mv.visitFieldInsn(PUTFIELD, owner, "input", "Ljava/nio/ByteBuffer;");
+			mv.visitInsn(ICONST_0);
+			mv.visitVarInsn(ALOAD, 0);
+			mv.visitFieldInsn(GETFIELD, owner, "data", "[B");
+			mv.visitInsn(ICONST_0);
+			mv.visitVarInsn(ALOAD, 1);
+			mv.visitMethodInsn(INVOKEVIRTUAL, "java/lang/String", "length", "()I");
+			mv.visitMethodInsn(INVOKESTATIC, "java/lang/System", "arraycopy", "(Ljava/lang/Object;ILjava/lang/Object;II)V");
+
 			mv.visitLabel(l1);
 			Label l3 = new Label();
 			mv.visitJumpInsn(GOTO, l3);
@@ -169,13 +227,8 @@ public class Jbfc {
 			mv.visitMethodInsn(INVOKEVIRTUAL, "java/io/UnsupportedEncodingException", "printStackTrace", "()V");
 			mv.visitLabel(l3);
 
-			mv.visitVarInsn(ALOAD, 0);
-			mv.visitIntInsn(SIPUSH, 30000);
-			mv.visitIntInsn(NEWARRAY, T_BYTE);
-			mv.visitFieldInsn(PUTFIELD, owner, "data", "[B");
-
 			mv.visitInsn(RETURN);
-			mv.visitMaxs(3, 3);
+			mv.visitMaxs(5, 3);
 			mv.visitEnd();
 		}
 
@@ -309,22 +362,57 @@ public class Jbfc {
 		{
 			MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, "read", "()V", null, null);
 			mv.visitCode();
-			mv.visitVarInsn(ALOAD, 0);
-			mv.visitFieldInsn(GETFIELD, owner, "input", "Ljava/nio/ByteBuffer;");
-			mv.visitMethodInsn(INVOKEVIRTUAL, "java/nio/ByteBuffer", "hasRemaining", "()Z");
+
 			Label l0 = new Label();
-			mv.visitJumpInsn(IFEQ, l0);
+			Label l1 = new Label();
+			Label l2 = new Label();
+			mv.visitTryCatchBlock(l0, l1, l2, "java/io/IOException");
+
+			mv.visitLabel(l0);
 			mv.visitVarInsn(ALOAD, 0);
 			mv.visitFieldInsn(GETFIELD, owner, "data", "[B");
 			mv.visitVarInsn(ALOAD, 0);
 			mv.visitFieldInsn(GETFIELD, owner, "pos", "I");
+			mv.visitFieldInsn(GETSTATIC, "java/lang/System", "in", "Ljava/io/InputStream;");
+			mv.visitMethodInsn(INVOKEVIRTUAL, "java/io/InputStream", "read", "()I");
+			mv.visitInsn(DUP);
+
+			Label l7 = new Label();
 			mv.visitVarInsn(ALOAD, 0);
-			mv.visitFieldInsn(GETFIELD, owner, "input", "Ljava/nio/ByteBuffer;");
-			mv.visitMethodInsn(INVOKEVIRTUAL, "java/nio/ByteBuffer", "get", "()B");
+			mv.visitFieldInsn(GETFIELD, owner, "newline", "[B");
+			mv.visitInsn(ICONST_0);
+			mv.visitInsn(BALOAD);
+			mv.visitJumpInsn(IF_ICMPNE, l7);
+
+			Label l5 = new Label();
+			Label l6 = new Label();
+			mv.visitVarInsn(ALOAD, 0);
+			mv.visitFieldInsn(GETFIELD, owner, "newline", "[B");
+			mv.visitInsn(ARRAYLENGTH);
+			mv.visitVarInsn(ISTORE, 1);
+			mv.visitJumpInsn(GOTO, l6);
+			mv.visitLabel(l5);
+			mv.visitInsn(POP);
+			mv.visitFieldInsn(GETSTATIC, "java/lang/System", "in", "Ljava/io/InputStream;");
+			mv.visitMethodInsn(INVOKEVIRTUAL, "java/io/InputStream", "read", "()I");
+			mv.visitIincInsn(1, -1);
+			mv.visitLabel(l6);
+			mv.visitVarInsn(ILOAD, 1);
+			mv.visitJumpInsn(IFGT, l5);
+
+			mv.visitLabel(l7);
 			mv.visitInsn(BASTORE);
-			mv.visitLabel(l0);
+
+			mv.visitLabel(l1);
+
+			Label l3 = new Label();
+			mv.visitJumpInsn(GOTO, l3);
+			mv.visitLabel(l2);
+			mv.visitMethodInsn(INVOKEVIRTUAL, "java/io/IOException", "printStackTrace", "()V");
+			mv.visitLabel(l3);
+
 			mv.visitInsn(RETURN);
-			mv.visitMaxs(3, 1);
+			mv.visitMaxs(7, 2);
 			mv.visitEnd();
 		}
 	}
