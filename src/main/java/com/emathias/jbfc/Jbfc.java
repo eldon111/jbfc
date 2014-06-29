@@ -24,6 +24,9 @@ public class Jbfc {
 	private final String classPath;
 
 	public static void main(String[] args) {
+		if (args.length == 0) {
+			return;
+		}
 		Jbfc jbfc = new Jbfc(args);
 		jbfc.compile();
 	}
@@ -31,12 +34,18 @@ public class Jbfc {
 	public Jbfc(String... args) {
 		String input = "";
 		for (String arg : args) {
+			System.out.println("Processing arg: " + arg);
 			if (arg.matches("-c=[^\\s]*")) {
 				className = arg.split("=")[1].replaceAll("\\.", "/");
+				System.out.println("Setting class name: " + className);
 			} else {
 				File file = new File(arg);
 				if (file.exists()) {
 					input = readInputFile(file);
+					if (StringUtils.isEmpty(className)) {
+						className = arg.split("\\.[^\\.]*$")[0];
+						System.out.println("Setting class name: " + className);
+					}
 				} else {
 					input = StringUtils.join(arg.split("[^<>+\\-\\[\\].,]+"));
 				}
