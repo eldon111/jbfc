@@ -1,4 +1,4 @@
-#Jbfc
+#JBFC
 
 The Java BrainF*** Compiler
 
